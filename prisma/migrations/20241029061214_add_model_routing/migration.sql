@@ -1,0 +1,32 @@
+BEGIN TRY
+
+BEGIN TRAN;
+
+-- CreateTable
+CREATE TABLE [dbo].[Routing] (
+    [id] INT NOT NULL IDENTITY(1,1),
+    [itemNo] NVARCHAR(1000) NOT NULL,
+    [itemType] NVARCHAR(1000) NOT NULL,
+    [seqNo] INT NOT NULL,
+    [prcCode] NVARCHAR(1000) NOT NULL,
+    [prcName] NVARCHAR(1000) NOT NULL,
+    [prcTime] INT NOT NULL,
+    [status] NVARCHAR(1000) NOT NULL CONSTRAINT [Routing_status_df] DEFAULT 'use',
+    CONSTRAINT [Routing_pkey] PRIMARY KEY CLUSTERED ([id])
+);
+
+-- AddForeignKey
+ALTER TABLE [dbo].[Routing] ADD CONSTRAINT [Routing_itemNo_fkey] FOREIGN KEY ([itemNo]) REFERENCES [dbo].[Part]([itemNo]) ON DELETE NO ACTION ON UPDATE CASCADE;
+
+COMMIT TRAN;
+
+END TRY
+BEGIN CATCH
+
+IF @@TRANCOUNT > 0
+BEGIN
+    ROLLBACK TRAN;
+END;
+THROW
+
+END CATCH

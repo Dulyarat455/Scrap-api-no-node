@@ -1,0 +1,27 @@
+BEGIN TRY
+
+BEGIN TRAN;
+
+-- CreateTable
+CREATE TABLE [dbo].[Defect] (
+    [id] INT NOT NULL IDENTITY(1,1),
+    [defectNo] NVARCHAR(1000) NOT NULL,
+    [defectName] NVARCHAR(1000) NOT NULL,
+    [remark] NVARCHAR(1000),
+    [status] NVARCHAR(1000) NOT NULL CONSTRAINT [Defect_status_df] DEFAULT 'use',
+    CONSTRAINT [Defect_pkey] PRIMARY KEY CLUSTERED ([id]),
+    CONSTRAINT [Defect_defectNo_key] UNIQUE NONCLUSTERED ([defectNo])
+);
+
+COMMIT TRAN;
+
+END TRY
+BEGIN CATCH
+
+IF @@TRANCOUNT > 0
+BEGIN
+    ROLLBACK TRAN;
+END;
+THROW
+
+END CATCH

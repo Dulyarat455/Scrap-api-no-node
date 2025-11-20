@@ -1,0 +1,40 @@
+BEGIN TRY
+
+BEGIN TRAN;
+
+-- CreateTable
+CREATE TABLE [dbo].[Part] (
+    [id] INT NOT NULL IDENTITY(1,1),
+    [customer] NVARCHAR(1000) NOT NULL,
+    [itemNo] NVARCHAR(1000) NOT NULL,
+    [itemName] NVARCHAR(1000) NOT NULL,
+    [spec] NVARCHAR(1000) NOT NULL,
+    [itemClass] NVARCHAR(1000) NOT NULL,
+    CONSTRAINT [Part_pkey] PRIMARY KEY CLUSTERED ([id]),
+    CONSTRAINT [Part_itemNo_key] UNIQUE NONCLUSTERED ([itemNo])
+);
+
+-- CreateTable
+CREATE TABLE [dbo].[Die] (
+    [id] INT NOT NULL IDENTITY(1,1),
+    [dieNo] NVARCHAR(1000) NOT NULL,
+    [itemNo] NVARCHAR(1000) NOT NULL,
+    [status] NVARCHAR(1000) NOT NULL CONSTRAINT [Die_status_df] DEFAULT 'use',
+    CONSTRAINT [Die_pkey] PRIMARY KEY CLUSTERED ([id])
+);
+
+-- AddForeignKey
+ALTER TABLE [dbo].[Die] ADD CONSTRAINT [Die_itemNo_fkey] FOREIGN KEY ([itemNo]) REFERENCES [dbo].[Part]([itemNo]) ON DELETE NO ACTION ON UPDATE CASCADE;
+
+COMMIT TRAN;
+
+END TRY
+BEGIN CATCH
+
+IF @@TRANCOUNT > 0
+BEGIN
+    ROLLBACK TRAN;
+END;
+THROW
+
+END CATCH

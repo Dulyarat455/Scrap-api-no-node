@@ -1,0 +1,198 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int           @id() @default(autoincrement())
+  empNo       String        @unique
+  name        String
+  password    String
+  rfid        String
+  level       String // Admin ,Staff ,Tech ,Operator
+  section     String // Admin ,section
+  status      String        @default("use") // use, delete
+  BillScraps  BillScrap[]
+  WosMovement WosMovement[]
+}
+
+model Defect {
+  id               Int               @id() @default(autoincrement())
+  defectNo         String            @unique
+  defectName       String
+  remark           String?
+  status           String            @default("use") // use, delete
+  ScrapTempDetails ScrapTempDetail[]
+  BillScrapDetails BillScrapDetail[]
+}
+
+model Part {
+  id               Int               @id() @default(autoincrement())
+  customer         String
+  itemNo           String            @unique
+  itemName         String
+  spec             String
+  itemClass        String
+  status           String            @default("use") //use, delete
+  dies             Die[]
+  routings         Routing[]
+  BillScrapDetails BillScrapDetail[]
+  WosBox           WosBox[]
+}
+
+model Die {
+  id     Int    @id() @default(autoincrement())
+  dieNo  String
+  itemNo String
+  status String @default("use") //use ,delete
+  part   Part   @relation(fields: [itemNo], references: [itemNo])
+}
+
+model Routing {
+  id               Int               @id() @default(autoincrement())
+  itemNo           String
+  itemType         String
+  seqNo            Int
+  prcCode          String
+  prcName          String
+  prcTime          Int?
+  prcTimeM         Float?
+  status           String            @default("use") //use ,delete
+  part             Part              @relation(fields: [itemNo], references: [itemNo], onDelete: NoAction, onUpdate: NoAction)
+  ScrapTemps       ScrapTemp[]
+  BillScrapDetails BillScrapDetail[]
+}
+
+model ScrapTemp {
+  id               Int               @id() @default(autoincrement())
+  itemNo           String
+  wosNo            String
+  dieNo            String
+  lotNo            String
+  prcCode          String?
+  userId           Int
+  prcId            Int
+  ScrapTempDetails ScrapTempDetail[]
+  Routing          Routing           @relation(fields: [prcId], references: [id])
+}
+
+model ScrapTempDetail {
+  id          Int       @id() @default(autoincrement())
+  defectNo    String? // คงไว้เป็น field ปกติ
+  scrapQty    Int
+  unit        String
+  scrapTempId Int
+  ScrapTemp   ScrapTemp @relation(fields: [scrapTempId], references: [id])
+  Defect      Defect?   @relation(fields: [defectNo], references: [defectNo]) // เพิ่ม relation กับ Defect
+}
+
+model BillScrap {
+  id               Int               @id() @default(autoincrement())
+  createDate       DateTime          @default(dbgenerated("GETDATE()"))
+  docNo            String
+  userId           Int
+  status           String            @default("use") //use,pending,delete
+  User             User              @relation(fields: [userId], references: [id])
+  BillScrapDetails BillScrapDetail[]
+}
+
+model BillScrapDetail {
+  id          Int       @id() @default(autoincrement())
+  billScrapId Int
+  itemNo      String
+  wosNo       String
+  dieNo       String
+  lotNo       String
+  prcCode     String?
+  prcId       Int
+  defectNo    String
+  defectName  String?
+  scrapQty    Int
+  status      String    @default("use") //use,pending,delete
+  unit        String
+  BillScrap   BillScrap @relation(fields: [billScrapId], references: [id])
+  Part        Part      @relation(fields: [itemNo], references: [itemNo])
+  Defect      Defect    @relation(fields: [defectNo], references: [defectNo])
+  Routing     Routing   @relation(fields: [prcId], references: [id])
+}
+
+model Machine {
+  id          Int           @id() @default(autoincrement())
+  mcNo        String        @unique
+  mcType      String
+  status      String        @default("use") //use ,delete
+  WosBox      WosBox[]
+  WosMovement WosMovement[]
+}
+
+model MachineRouting {
+  id      Int    @id() @default(autoincrement())
+  prcName String @unique
+  mcType  String
+  status  String @default("use") //use ,delete
+}
+
+model WosTemp {
+  id       Int    @id @default(autoincrement())
+  wosNo    String @unique
+  itemNo   String
+  itemName String
+  dieNo    String
+  lotNo    String
+  quantity Int
+  prcName  String
+  mcNo     String
+  location String
+  userId   Int
+}
+
+model WosBox {
+  id              Int      @id @default(autoincrement())
+  wosNo           String   @unique
+  itemNo          String
+  dieNo           String
+  lotNo           String
+  quantity        Int
+  status          String   @default("active") // active, hold, finished
+  currentLocation String
+  currentPrcName  String
+  currentMcNo     String?
+  createDate      DateTime @default(dbgenerated("GETDATE()"))
+  updateDate      DateTime @default(dbgenerated("GETDATE()")) //@updatedAt
+  remarks         String? //invoice ,wosNoRef
+
+  // Relations 
+  part           Part          @relation(fields: [itemNo], references: [itemNo])
+  currentMachine Machine?      @relation(fields: [currentMcNo], references: [mcNo], onDelete: NoAction, onUpdate: NoAction)
+  movements      WosMovement[]
+}
+
+model WosMovement {
+  id           Int      @id @default(autoincrement())
+  wosNo        String
+  fromLocation String?
+  toLocation   String
+  fromPrcName  String?
+  toPrcName    String
+  mcNo         String?
+  userId       Int
+  moveDate     DateTime @default(dbgenerated("GETDATE()"))
+  type         String // move, start, hold, finish
+  remarks      String?
+  quantity     Int?
+
+  // Relations 
+  wosBox      WosBox   @relation(fields: [wosNo], references: [wosNo])
+  moveMachine Machine? @relation(fields: [mcNo], references: [mcNo], onDelete: NoAction, onUpdate: NoAction)
+  user        User     @relation(fields: [userId], references: [id])
+}
